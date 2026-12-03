@@ -3,7 +3,7 @@ use std::{
     io::{self, BufRead},
     ops::Mul,
 };
-const SELECT_TOP_N: usize = 3;
+const SELECT_BOTTOM_N: usize = 3;
 
 fn main() -> io::Result<()> {
     let stdin = io::stdin().lock();
@@ -14,10 +14,9 @@ fn main() -> io::Result<()> {
         *histogram.entry(n).or_default() += 1
     }
     let mut histogram_vector: Vec<_> = histogram.iter().map(|(num, freq)| (*freq, *num)).collect();
-    let unique_keys = histogram_vector.len();
-    let (_, _, top) = histogram_vector.select_nth_unstable(unique_keys - SELECT_TOP_N - 1);
-    println!("Top {} elements: {:?}", SELECT_TOP_N, top);
-    let result = top.iter().map(|(_, num)| *num).fold(1, Mul::mul);
+    let (bottom, _, _) = histogram_vector.select_nth_unstable(SELECT_BOTTOM_N);
+    println!("Bottom {} elements: {:?}", SELECT_BOTTOM_N, bottom);
+    let result = bottom.iter().map(|(_, num)| *num).fold(1, Mul::mul);
     println!("Result: {}", result);
     Ok(())
 }
