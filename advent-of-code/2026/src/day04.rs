@@ -1,12 +1,14 @@
 use std::io::{self, BufRead};
 
 fn main() {
-    let total_instructions: usize = io::stdin()
-        .lock()
-        .lines()
-        .map(Result::unwrap)
-        .map(min_instructions)
-        .sum();
+    let total_instructions: usize = min_instructions(
+        io::stdin()
+            .lock()
+            .lines()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+            .join(""),
+    );
 
     println!("Total Instructions: {}", total_instructions);
 }
