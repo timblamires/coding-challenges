@@ -4,8 +4,7 @@ use std::{
     io::{BufRead, stdin},
     println,
 };
-
-const MAX_OPS: usize = 3;
+const MAX_VALUE: u32 = 9999;
 
 fn main() {
     let ops: Vec<Op> = stdin()
@@ -18,29 +17,19 @@ fn main() {
         .map(|s| s.into())
         .collect();
 
-    let mut nums = HashSet::new();
-    recurse(&ops, 0, 0, &mut nums, &mut Vec::new());
-
-    println!("Distict numbers reachable: {}", nums.len());
-    println!("Sum of numbers: {}", nums.iter().sum::<u32>())
-}
-
-fn recurse(ops: &[Op], d: usize, n: u32, nums: &mut HashSet<u32>, prev: &mut Vec<Op>) {
-    if nums.insert(n) {
-        print!("{}: ", n);
-        for op in prev.iter() {
-            print!("{op}");
+    let mut seen = HashSet::from([0]);
+    let mut q: Vec<u32> = vec![0];
+    while let Some(cur) = q.pop() {
+        for op in &ops {
+            let new_num = op.perform(cur);
+            if new_num <= MAX_VALUE && seen.insert(new_num) {
+                q.push(new_num);
+            };
         }
-        println!()
-    };
-    if d == MAX_OPS {
-        return;
     }
-    for op in ops {
-        prev.push(*op);
-        recurse(ops, d + 1, op.perform(n), nums, prev);
-        prev.pop();
-    }
+
+    println!("Distict numbers reachable: {}", seen.len());
+    println!("Sum of numbers: {}", seen.iter().sum::<u32>())
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -76,7 +65,7 @@ impl From<&str> for Op {
 
 impl Op {
     fn perform(&self, cur: u32) -> u32 {
-        match self {
+        let res = match self {
             Op::Append(n) => cur * 10 + n,
             Op::Mult(n) => cur * n,
             Op::Div(n) => cur / n,
@@ -109,7 +98,24 @@ impl Op {
                 res
             }
             Op::Bksp => cur / 10,
-        }
+        };
+
+        match self {
+            Op::Append(_) => debug_assert!(res > cur),
+            Op::Mult(base) => debug_assert!(res > cur || cur == 0 || *base == 1),
+            Op::Div(base) => debug_assert!(res < cur || cur == 0 || *base == 1),
+            Op::Replace(find, replace) => {
+                let prev_find_count = cur.to_string().matches(&find.to_string()).count();
+                let after_find_count = res.to_string().matches(&find.to_string()).count();
+                let prev_replace_count = cur.to_string().matches(&replace.to_string()).count();
+                let after_replace_count = res.to_string().matches(&replace.to_string()).count();
+                debug_assert_eq!(prev_find_count + prev_replace_count, after_replace_count);
+                debug_assert_eq!(after_find_count, 0)
+            }
+            Op::Oct => debug_assert!(res >= cur),
+            Op::Bksp => debug_assert!(res < cur || cur == 0),
+        };
+        res
     }
 }
 impl Display for Op {
